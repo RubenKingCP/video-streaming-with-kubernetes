@@ -24,7 +24,7 @@ async function loadVideos() {
     menuLabel.textContent = `Videos (${videos.length})`;
 
     if (videos.length === 0) {
-      list.textContent = "No videos yet. Run make-hls-mine.py to add one.";
+      list.textContent = "No videos yet. Run scripts/make-hls.py to add one.";
       return;
     }
 

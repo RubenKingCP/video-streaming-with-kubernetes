@@ -21,7 +21,9 @@ mimetypes.add_type("video/mp2t", ".ts")
 app = FastAPI()
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-app.mount("/rendered", StaticFiles(directory=VIDEOS_DIR), name="videos")
+# check_dir=False: start even if no videos have been rendered/mounted yet
+# (the video list is then empty instead of the server crashing)
+app.mount("/rendered", StaticFiles(directory=VIDEOS_DIR, check_dir=False), name="videos")
 
 
 app.include_router(videos.router)

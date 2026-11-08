@@ -6,3 +6,5 @@ __pycache__/
 **/__pycache__/
 *.pyc
 scripts/
+# Videos are data, not code: they are mounted at run time (VIDEOS_DIR)
+app/static/media/rendered/
