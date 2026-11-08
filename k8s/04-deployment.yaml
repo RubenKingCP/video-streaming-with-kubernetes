@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/version: "1.0"
 spec:
   # --- Replica management ---
-  replicas: 3                          # the HPA takes over this number once it's active
+  replicas: 3                          # identical, stateless Pods
   revisionHistoryLimit: 5              # keep 5 old versions for rollbacks
   strategy:
     type: RollingUpdate
@@ -25,6 +25,10 @@ spec:
         app.kubernetes.io/name: video-server
         app.kubernetes.io/part-of: video-streaming
         app.kubernetes.io/version: "1.0"
+      annotations:                       # lets a Prometheus server find /metrics
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
     spec:
       terminationGracePeriodSeconds: 30  # time to finish requests before shutdown
 
@@ -76,7 +80,7 @@ spec:
           # --- Health checking ---
           readinessProbe:                   # failing -> no traffic, no restart
             httpGet:
-              path: /health
+              path: /health/ready           # 503 until videos are found on the volume
               port: http
             initialDelaySeconds: 3
             periodSeconds: 5
@@ -84,7 +88,7 @@ spec:
             failureThreshold: 3
           livenessProbe:                    # failing -> container restarted
             httpGet:
-              path: /health
+              path: /health/live
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10

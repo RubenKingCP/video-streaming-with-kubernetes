@@ -78,6 +78,37 @@ body {
   color: var(--muted);
 }
 
+/* Segment log */
+.log-panel {
+  margin-top: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.25rem;
+}
+
+.log-panel h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.log-hint {
+  margin: .25rem 0 .75rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+#log {
+  margin: 0;
+  min-height: 3rem;
+  max-height: 14rem;
+  overflow: auto;
+  font: .85rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  white-space: pre;
+}
+
 /* Sidebar list */
 .sidebar { position: sticky; top: 1.5rem; }
 

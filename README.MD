@@ -15,6 +15,10 @@ under a changing number of concurrent users.
 7. [Step 5 – Generate load with Locust](#step-5--generate-load-with-locust)
 8. [Kubernetes design choices](#kubernetes-design-choices)
 9. [API](#api)
+10. [Metrics](#metrics)
+11. [Configuration](#configuration)
+12. [Useful commands](#useful-commands)
+13. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -24,7 +28,7 @@ under a changing number of concurrent users.
  client (browser / Locust load generator)
         │  HTTP GET  /rendered/<id>/index.m3u8, seg_000.ts, seg_001.ts ...
         ▼
- NodePort Service :30080  ──►  video-server Pods (FastAPI/Uvicorn, 2–6 replicas, HPA)
+ NodePort Service :30080  ──►  video-server Pods (FastAPI/Uvicorn, 3 replicas)
                                         │ read-only
                                         ▼
                                /videos  (PersistentVolume, hostPath /data/videos on each worker)
@@ -35,8 +39,11 @@ under a changing number of concurrent users.
   files, so every request is stateless: any replica can serve any segment, which
   makes load balancing and horizontal scaling straightforward.
 - **Server: FastAPI + Uvicorn.** Serves the playlist/segments, a small JSON API
-  that lists the videos, a `/health` endpoint for Kubernetes probes, and a web
-  player (hls.js) at `/`.
+  that lists the videos, liveness and readiness endpoints for Kubernetes probes,
+  Prometheus metrics at `/metrics`, and a web player (hls.js) at `/`.
+- **Every response says who served it.** The `X-Served-By` header carries the
+  instance name (the Pod name in Kubernetes). The web player logs it for every
+  segment, so you can see requests being spread over the replicas.
 - **Videos are data, not code.** They are not baked into the image; the app reads
   them from the directory given by the `VIDEOS_DIR` environment variable. The same
   image therefore runs unchanged locally, in Docker and in Kubernetes.
@@ -45,14 +52,16 @@ under a changing number of concurrent users.
 
 ```
 app/
-  main.py            FastAPI app, static mounts, HLS MIME types
-  config.py          paths; VIDEOS_DIR comes from the environment
+  main.py            FastAPI app, static mounts, HLS MIME types, X-Served-By, /metrics
+  config.py          paths and instance name; VIDEOS_DIR comes from the environment
+  metrics.py         Prometheus metrics + middleware
   routers/videos.py  /api/videos endpoints
-  routers/health.py  /health endpoint
-  static/            web player (index.html, app.js, style.css)
+  routers/health.py  /health/live and /health/ready
+  static/            web player with a per-segment log (index.html, app.js, style.css)
   static/media/originals/  sample source videos
   static/media/rendered/   HLS output (git-ignored)
-scripts/make-hls.py  encodes a video to HLS with ffmpeg
+scripts/make-hls.py  encodes a video (or a generated test pattern) to HLS with ffmpeg
+loadtest/            Locust load generator
 Dockerfile
 k8s/                 Kubernetes manifests (apply in numeric order)
 ```
@@ -68,6 +77,19 @@ Run from the project root:
 python scripts/make-hls.py app/static/media/originals/black-720p-30s.mp4
 ```
 
+No video at hand? Generate a 60-second test pattern (colour bars + tone):
+
+```bash
+python scripts/make-hls.py --test --id test
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--id <name>` | Folder name / id in the URL (letters, digits, `_`, `-`). Default: random 8-character id |
+| `--segment <s>` | Segment length in seconds (default 6) |
+| `--out <dir>` | Output folder (default `app/static/media/rendered`) |
+| `--test`, `--duration <s>` | Generate a test pattern instead of reading a file (default 60 s) |
+
 | Setting | Value |
 | --- | --- |
 | Output folder | `app/static/media/rendered` |
@@ -75,7 +97,7 @@ python scripts/make-hls.py app/static/media/originals/black-720p-30s.mp4
 | Video | H.264, CRF 21, `veryfast` preset |
 | Audio | AAC, 128 kbps (skipped if the video has no audio) |
 
-Each video gets its own folder, named with a random ID:
+Each video gets its own folder, named after its id:
 
 ```
 app/static/media/rendered/<id>/
@@ -123,7 +145,7 @@ docker run --rm -p 8000:8000 -e VIDEOS_DIR=/videos -v "$(pwd)/app/static/media/r
 Verify the service and the stream:
 
 ```bash
-curl http://localhost:8000/health
+curl http://localhost:8000/health/ready
 ```
 
 ```bash
@@ -135,7 +157,10 @@ curl -I http://localhost:8000/rendered/<id>/index.m3u8
 ```
 
 The playlist must return `200` with `Content-Type: application/vnd.apple.mpegurl`
-and segments `video/mp2t`. Open http://localhost:8000 to play a video in the browser.
+(segments: `video/mp2t`) and an `X-Served-By` header. `/health/ready` returns `503`
+if no videos are mounted. Open http://localhost:8000 to play a video in the browser.
+
+On Windows PowerShell use `curl.exe` instead of `curl`.
 
 ## Step 4 – Deploy to a multi-node Kubernetes cluster
 
@@ -153,7 +178,7 @@ minikube start --nodes 3 --cni=calico
 kubectl get nodes
 ```
 
-**2. Enable metrics-server** (the HorizontalPodAutoscaler needs CPU metrics):
+**2. Enable metrics-server** (for `kubectl top`):
 
 ```bash
 minikube addons enable metrics-server
@@ -192,15 +217,15 @@ kubectl label node minikube-m02 minikube-m03 videos=available
 kubectl apply -f k8s/
 ```
 
-**7. Check the deployment** — Pods should be `Running`/`Ready` and spread across
-both workers:
+**7. Check the deployment** — Pods should be `Running`/`Ready` (`1/1`) and spread
+across both workers:
 
 ```bash
 kubectl -n video-streaming get pods -o wide
 ```
 
 ```bash
-kubectl -n video-streaming get svc,hpa,pdb
+kubectl -n video-streaming get svc,pdb
 ```
 
 **8. Open the service:**
@@ -208,6 +233,11 @@ kubectl -n video-streaming get svc,hpa,pdb
 ```bash
 minikube service video-server -n video-streaming --url
 ```
+
+Keep that terminal open (with the Docker driver on Windows it holds a tunnel),
+open the printed URL and play a video. The segment log under the player shows
+`served by: <pod name>` for every segment; different Pod names show that the
+Service spreads the requests over the replicas.
 
 ## Step 5 – Generate load with Locust
 
@@ -285,10 +315,6 @@ git-ignored.
 While the test runs, watch the cluster react in other terminals:
 
 ```bash
-kubectl -n video-streaming get hpa -w
-```
-
-```bash
 kubectl -n video-streaming get pods -o wide -w
 ```
 
@@ -296,8 +322,11 @@ kubectl -n video-streaming get pods -o wide -w
 kubectl -n video-streaming top pods
 ```
 
-Comparing runs, for example a fixed number of replicas (HPA deleted) against the
-HPA enabled, shows how autoscaling affects response time, failures and stalls.
+Comparing runs with a different number of replicas
+(`kubectl -n video-streaming scale deployment video-server --replicas=<n>`)
+shows how the replica count affects response time, failures and stalls. The
+server-side view of the same run is available from each Pod's `/metrics`
+(see [Metrics](#metrics)).
 
 ## Kubernetes design choices
 
@@ -308,12 +337,12 @@ HPA enabled, shows how autoscaling affects response time, failures and stalls.
 | Storage | `PersistentVolume` (hostPath) + `PersistentVolumeClaim`, `ReadOnlyMany` | Videos are shared read-only by all replicas; `Retain` never deletes them. |
 | Replicas & updates | `Deployment`, 3 replicas, `RollingUpdate` (`maxUnavailable: 0`, `maxSurge: 1`) | Zero-downtime updates; `revisionHistoryLimit` allows rollbacks. |
 | Service discovery / access | `Service` type `NodePort` (30080) selecting `app.kubernetes.io/name: video-server` | Stable virtual IP/DNS name; load-balances requests across ready Pods; reachable from outside the cluster on any node. |
-| Health checking | `readinessProbe` + `livenessProbe` on `/health` | Readiness removes a Pod from the Service until it can serve; liveness restarts a hung container. |
-| Resource management | requests 100m CPU / 128Mi, limits 500m / 256Mi; `ResourceQuota`; `LimitRange` | Requests drive scheduling and the HPA's utilization; limits protect the node; quota caps the namespace. |
-| Autoscaling | `HorizontalPodAutoscaler` 2–6 replicas, target 70% CPU, 120 s scale-down window | Adds Pods as the number of streams grows, avoids flapping when load drops. |
+| Health checking | `readinessProbe` on `/health/ready`, `livenessProbe` on `/health/live` | Readiness returns `503` until videos are found on the volume, so a Pod with a missing or empty volume gets no traffic; liveness restarts a hung container. |
+| Resource management | requests 100m CPU / 128Mi, limits 500m / 256Mi; `ResourceQuota`; `LimitRange` | Requests drive scheduling; limits protect the node; quota caps the namespace. |
+| Monitoring | `/metrics` + `prometheus.io/*` Pod annotations | A Prometheus server can discover and scrape every Pod. |
 | Placement | `nodeAffinity` (`videos=available`) + `topologySpreadConstraints` (`maxSkew: 1` per host) | Pods run only where the videos exist, and are spread evenly over workers for load distribution and fault tolerance. |
 | Availability | `PodDisruptionBudget` (`maxUnavailable: 1`) | Node drains/maintenance never take down more than one Pod at a time. |
-| Security | `NetworkPolicy` allowing only TCP 8000 | Only the application port is reachable (requires a CNI that enforces policies, e.g. Calico). |
+| Security | `NetworkPolicy` allowing only TCP 8000; container runs as a non-root user | Only the application port is reachable (requires a CNI that enforces policies, e.g. Calico). |
 
 ## API
 
@@ -321,7 +350,71 @@ HPA enabled, shows how autoscaling affects response time, failures and stalls.
 | --- | --- |
 | `GET /` | Web player |
 | `GET /api/videos` | List all videos (manifest data + playlist URL) |
-| `GET /api/videos/{id}` | One video's data, `404` if missing |
+| `GET /api/videos/{id}` | One video's data, `404` if missing or invalid |
 | `GET /rendered/{id}/index.m3u8` | HLS playlist |
 | `GET /rendered/{id}/seg_NNN.ts` | HLS segment |
-| `GET /health` | `{"status": "ok"}` – used by Kubernetes probes |
+| `GET /health/live` | Liveness: the process is running |
+| `GET /health/ready` | Readiness: at least one video is available (`503` otherwise) |
+| `GET /metrics` | Prometheus metrics |
+| `GET /docs` | Interactive API documentation |
+
+Every response carries an `X-Served-By` header with the name of the instance
+(container or Pod) that served it.
+
+## Metrics
+
+| Metric | Type | Meaning |
+| --- | --- | --- |
+| `http_requests_total` | Counter | Requests per method, route and status code |
+| `http_request_duration_seconds` | Histogram | Time until the last byte of the response is sent |
+| `http_requests_in_progress` | Gauge | Concurrent transfers |
+| `http_response_bytes_total` | Counter | Bytes sent per route (throughput) |
+
+Segments and playlists are grouped as `/rendered/{id}/seg_NNN.ts` and
+`/rendered/{id}/index.m3u8`, so the number of labels stays small. To read one
+Pod's metrics without Prometheus:
+
+```bash
+kubectl -n video-streaming port-forward deploy/video-server 8000:8000
+```
+
+```bash
+curl http://localhost:8000/metrics
+```
+
+## Configuration
+
+All settings come from environment variables, so the same image runs unchanged everywhere.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `VIDEOS_DIR` | `app/static/media/rendered` locally, `/videos` in Kubernetes (ConfigMap) | Folder with one sub-folder per video |
+| `INSTANCE_NAME` | the hostname (container ID / Pod name) | Sent in `X-Served-By` and the health responses |
+
+## Useful commands
+
+| Purpose | Command |
+| --- | --- |
+| Pods and their nodes | `kubectl -n video-streaming get pods -o wide` |
+| Logs of one Pod | `kubectl -n video-streaming logs <pod>` |
+| Why a Pod is not starting | `kubectl -n video-streaming describe pod <pod>` |
+| Scale manually | `kubectl -n video-streaming scale deployment video-server --replicas=5` |
+| Roll out a new image tag | `kubectl -n video-streaming set image deployment/video-server video-server=video-server:1.1` |
+| Roll back | `kubectl -n video-streaming rollout undo deployment/video-server` |
+| Remove the app | `kubectl delete -f k8s/` |
+| Stop / delete the cluster | `minikube stop` / `minikube delete` |
+
+For a new image, build it with a **new tag** and `minikube image load` it first;
+the cluster does not see images on your machine.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `failed to connect to the docker API` | Start Docker Desktop and wait for "Engine running" |
+| `port is already allocated` | Stop the other server, or use `-p 8001:8000` |
+| Pod in `ErrImagePull` / `ImagePullBackOff` | `minikube image load video-server:1.0`; check the tag in `04-deployment.yaml` |
+| Pod in `Pending` | `kubectl -n video-streaming describe pod <pod>`: no node labelled `videos=available`, or not enough CPU/memory |
+| Pod in `ContainerCreating` with a mount error | `/data/videos` is missing on that node: repeat step 4 |
+| Pod stays `READY 0/1` | `/health/ready` fails: no videos in `/data/videos` on that node. Copy them (step 4), then `kubectl -n video-streaming rollout restart deployment video-server` |
+| Pod in `CrashLoopBackOff` | `kubectl -n video-streaming logs <pod>` |

@@ -1,4 +1,6 @@
 app/static/media/rendered
 __pycache__/
 *.pyc
+.venv/
+.env
 loadtest/results/

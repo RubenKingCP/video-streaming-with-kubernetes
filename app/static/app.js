@@ -4,6 +4,7 @@ const player    = document.getElementById("player");
 const info      = document.getElementById("info");
 const menu      = document.getElementById("menu");
 const menuLabel = document.getElementById("menu-label");
+const logEl     = document.getElementById("log");
 
 // The current hls.js player (null when nothing is playing)
 let hls = null;
@@ -13,6 +14,12 @@ function formatDuration(totalSeconds) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = String(Math.round(totalSeconds % 60)).padStart(2, "0");
   return `${minutes}:${seconds}`;
+}
+
+// Add one line to the segment log and keep the newest line visible
+function log(line) {
+  logEl.textContent += line + "\n";           // textContent: never interpreted as HTML
+  logEl.scrollTop = logEl.scrollHeight;
 }
 
 // Get the videos from the API and make a button for each
@@ -51,18 +58,34 @@ function play(video, button) {
   info.textContent = `${video.segments.length} segments of ${video.segment_seconds} seconds`;
 
   if (hls) { hls.destroy(); hls = null; }              // stop the previous video
+  logEl.textContent = "";                              // new video, new log
 
-  if (player.canPlayType("application/vnd.apple.mpegurl")) {
-    player.src = video.url;                            // Safari / iPhone: built-in HLS
-  } else if (Hls.isSupported()) {
-    hls = new Hls();                                   // other browsers: hls.js
+  if (Hls.isSupported()) {
+    hls = new Hls();                                   // Chrome, Firefox, Edge: hls.js
     hls.loadSource(video.url);
     hls.attachMedia(player);
+
+    // Every downloaded segment: size, download time and the Pod that served it
+    // (from the X-Served-By header), so load balancing over replicas is visible.
+    hls.on(Hls.Events.FRAG_LOADED, (event, data) => {
+      const xhr = data.networkDetails;
+      const servedBy = xhr && xhr.getResponseHeader ? xhr.getResponseHeader("X-Served-By") : "?";
+      const kb = (data.frag.stats.loaded / 1024).toFixed(0);
+      const ms = (data.frag.stats.loading.end - data.frag.stats.loading.start).toFixed(0);
+      log(`segment #${data.frag.sn}  ${kb} KB  ${ms} ms  served by: ${servedBy}`);
+    });
+
+    hls.on(Hls.Events.ERROR, (event, data) => {
+      if (data.fatal) info.textContent = "Playback error: " + data.details;
+    });
+  } else if (player.canPlayType("application/vnd.apple.mpegurl")) {
+    player.src = video.url;                            // Safari / iPhone: built-in HLS
+    log("Native HLS playback: no per-segment log in this browser.");
   } else {
     info.textContent = "This browser can't play HLS video.";
     return;
   }
-  player.play();
+  player.play().catch(() => {});                      // autoplay may be blocked; controls still work
 
 }
 

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=4">
+  <link rel="stylesheet" href="/static/style.css?v=5">
 </head>
 <body>
   <header class="site-header">
@@ -21,6 +21,12 @@
         <video id="player" controls playsinline></video>
       </div>
       <p id="info">Choose a video from the list to start.</p>
+
+      <section class="log-panel" aria-labelledby="log-title">
+        <h2 id="log-title">Segments</h2>
+        <p class="log-hint">Each downloaded segment and the Pod that served it.</p>
+        <pre id="log"></pre>
+      </section>
     </section>
 
     <aside class="sidebar">
@@ -32,6 +38,6 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>
