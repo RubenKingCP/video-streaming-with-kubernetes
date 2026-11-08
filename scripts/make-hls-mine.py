@@ -6,6 +6,9 @@ import uuid
 from pathlib import Path
 import argparse
 
+# STATIC
+
+OUT_ROOT = "app/static/media/rendered" 
 # Safety check for ffmpeg exist
 def find_tool(name):
     path = shutil.which(name)
@@ -33,7 +36,7 @@ def probe(path):
     return json.loads(result.stdout)
 
 
-def make_hls(src, out_root="media/rendered", seg_seconds = 6, crf=21, preset="veryfast", audio_bitrate="128k", video_id=None):
+def make_hls(src, out_root=OUT_ROOT, seg_seconds = 6, crf=21, preset="veryfast", audio_bitrate="128k", video_id=None):
     src = Path(src)
     if not src.is_file():
         raise FileNotFoundError(src)
