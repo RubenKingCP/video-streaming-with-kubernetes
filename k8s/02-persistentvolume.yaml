@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: videos-pv
+  labels:
+    app.kubernetes.io/name: video-server
+    app.kubernetes.io/part-of: video-streaming
+spec:
+  storageClassName: video-local      # matched by the PVC, so no other storage is used
+  capacity:
+    storage: 5Gi
+  accessModes:
+    - ReadOnlyMany                     # many Pods read, none write
+  persistentVolumeReclaimPolicy: Retain  # never delete the videos
+  hostPath:
+    path: /data/videos                 # the folder we copy into each worker
+    type: Directory                    # fail clearly if the folder is missing

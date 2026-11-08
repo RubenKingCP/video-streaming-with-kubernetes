@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 import uvicorn
 
 # Common
-from routers import videos
+from routers import videos, health
 from config import STATIC_DIR, VIDEOS_DIR
 
 
@@ -25,6 +25,7 @@ app.mount("/rendered", StaticFiles(directory=VIDEOS_DIR), name="videos")
 
 
 app.include_router(videos.router)
+app.include_router(health.router)
 
 @app.get("/")
 async def root():
