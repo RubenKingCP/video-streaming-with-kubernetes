@@ -1,12 +1,37 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Screening room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=4">
 </head>
 <body>
-    <H1>Change test</H1>
-    <p> Hellow World!</p>
+  <header class="site-header">
+    <h1>Screening room</h1>
+    <p class="tagline">Pick a video and it streams in short HLS segments.</p>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <div class="screen" id="screen">
+        <video id="player" controls playsinline></video>
+      </div>
+      <p id="info">Choose a video from the list to start.</p>
+    </section>
+
+    <aside class="sidebar">
+      <details id="menu" open>
+        <summary id="menu-label">Videos</summary>
+        <div id="list">Loading videos…</div>
+      </details>
+    </aside>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script src="/static/app.js?v=4"></script>
 </body>
 </html>

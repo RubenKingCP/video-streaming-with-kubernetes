@@ -1,5 +1,5 @@
-# Pathlib
-from pathlib import Path
+# Mimetypes
+import mimetypes
 
 # Fastapi
 from fastapi import FastAPI
@@ -7,18 +7,24 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 import uvicorn
 
+# Common
+from routers import videos
+from config import STATIC_DIR, VIDEOS_DIR
 
 
-# STATIC AND VIDEOS LOCATIONS
-BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
-VIDEOS_DIR = STATIC_DIR / "media/rendered"
+# HLS CONTENT TYPES
+mimetypes.add_type("application/vnd.apple.mpegurl", ".m3u8")
+mimetypes.add_type("video/mp2t", ".ts")
+
 
 
 app = FastAPI()
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-app.mount("/rendered", StaticFiles(directory=VIDEOS_DIR), name="rendered")
+app.mount("/rendered", StaticFiles(directory=VIDEOS_DIR), name="videos")
+
+
+app.include_router(videos.router)
 
 @app.get("/")
 async def root():
