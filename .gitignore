@@ -1,3 +1,4 @@
 app/static/media/rendered
 __pycache__/
 *.pyc
+loadtest/results/

@@ -12,15 +12,16 @@ under a changing number of concurrent users.
 4. [Step 2 – Run locally (without Docker)](#step-2--run-locally-without-docker)
 5. [Step 3 – Run in Docker](#step-3--run-in-docker)
 6. [Step 4 – Deploy to a multi-node Kubernetes cluster](#step-4--deploy-to-a-multi-node-kubernetes-cluster)
-7. [Kubernetes design choices](#kubernetes-design-choices)
-8. [API](#api)
+7. [Step 5 – Generate load with Locust](#step-5--generate-load-with-locust)
+8. [Kubernetes design choices](#kubernetes-design-choices)
+9. [API](#api)
 
 ---
 
 ## Architecture
 
 ```
- client (browser / load generator)
+ client (browser / Locust load generator)
         │  HTTP GET  /rendered/<id>/index.m3u8, seg_000.ts, seg_001.ts ...
         ▼
  NodePort Service :30080  ──►  video-server Pods (FastAPI/Uvicorn, 2–6 replicas, HPA)
@@ -207,6 +208,96 @@ kubectl -n video-streaming get svc,hpa,pdb
 ```bash
 minikube service video-server -n video-streaming --url
 ```
+
+## Step 5 – Generate load with Locust
+
+The workload is produced by [Locust](https://locust.io/), which simulates a
+controlled number of concurrent viewers and sends real HTTP traffic to the
+service. Locust runs on your own machine, outside the cluster.
+
+```
+loadtest/
+  locustfile.py     the simulated viewer (VideoStreamingUser)
+  step_load.py      step load profile for the scaling experiments
+  requirements.txt
+```
+
+Install it (any recent Python; a separate virtual environment is fine):
+
+```bash
+pip install -r loadtest/requirements.txt
+```
+
+### What one simulated user does
+
+1. `GET /api/videos` and picks a random video.
+2. `GET /rendered/<id>/index.m3u8` and reads the segment names and durations
+   (`#EXTINF`) from the playlist.
+3. Plays the video like a real HLS player: downloads the first `INITIAL_BUFFER`
+   segments back-to-back (start-up buffer), then one segment per segment
+   duration (6 s), up to `MAX_SEGMENTS` segments.
+4. Waits 1–2 s and picks another video.
+
+**Quality of experience (QoE).** The video keeps playing while the next segment
+downloads. If a download takes longer than the video left in the buffer, a
+real viewer would see the video freeze. The script reports each such stall as a
+`QoE rebuffer` entry in the Locust statistics, with the stall length in ms as
+its "response time". Under light load there are no stalls; they appear when the
+service is overloaded, which is what the scaling experiments look for.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `MAX_SEGMENTS` | 10 | Segments watched per video (60 s of video) |
+| `INITIAL_BUFFER` | 3 | Segments downloaded at once before playback starts |
+
+### Interactive run (web UI)
+
+```bash
+locust -f loadtest/locustfile.py --host http://$(minikube ip):30080
+```
+
+Open http://localhost:8089, set the number of users and the spawn rate, and
+watch requests/s, response times and failures live.
+
+### Scaling experiment (step load)
+
+`step_load.py` raises the number of users in steps and stops on its own, so
+every run is repeatable:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `STEP_USERS` | 10 | Users added per step |
+| `STEP_TIME` | 60 | Seconds per step |
+| `STEPS` | 6 | Number of steps (default: 10 → 60 users over 6 minutes) |
+
+```bash
+mkdir -p loadtest/results
+```
+
+```bash
+locust -f loadtest/step_load.py --headless --host http://$(minikube ip):30080 --csv loadtest/results/run1 --html loadtest/results/run1.html
+```
+
+This writes `run1_stats.csv` (totals per endpoint), `run1_stats_history.csv`
+(statistics over time, for graphs) and an HTML report. `loadtest/results/` is
+git-ignored.
+
+While the test runs, watch the cluster react in other terminals:
+
+```bash
+kubectl -n video-streaming get hpa -w
+```
+
+```bash
+kubectl -n video-streaming get pods -o wide -w
+```
+
+```bash
+kubectl -n video-streaming top pods
+```
+
+Comparing runs, for example a fixed number of replicas (HPA deleted) against the
+HPA enabled, shows how autoscaling affects response time, failures and stalls.
 
 ## Kubernetes design choices
 
