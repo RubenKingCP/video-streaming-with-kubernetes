@@ -2,6 +2,7 @@ import subprocess
 import shutil
 import json
 import sys
+import uuid
 from pathlib import Path
 
 
@@ -32,11 +33,25 @@ def probe(path):
     return json.loads(result.stdout)
 
 
-def make_hls(src):
+def make_hls(src, out_root="media/orginals"):
     src = Path(src)
     if not src.is_file():
         raise FileNotFoundError(src)
-    print(f"Found input: {src}")
+
+    info = probe(src)
+    duration = float(info["format"].get("duration", 0))
+    has_audio = any(s["codec_type"] == "audio" for s in info["streams"])
+    video = next((s for s in info["streams"] if s["codec_type"] == "video"), None)
+    if video is None:
+        raise ValueError(f"{src} has no video stream")
+
+    video_id = video_id or uuid.uuid4().hex[:8]
+    final_dir = Path(out_root) / video_id
+    tmp_dir = Path(out_root) / f"{video_id}.tmp"
+    if final_dir.exists():
+        raise FileExistsError(final_dir)
+    shutil.rmtree(tmp_dir, ignore_errors=True)
+    tmp_dir.mkdir(parents=True)
     # subprocess.run([
     #     FFMPEG, "-y", "-i", sys.argv[1],
     #     "-c:v", "libx264", "-crf", "21", "-preset", "veryfast",
