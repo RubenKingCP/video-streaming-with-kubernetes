@@ -1,22 +1,10 @@
-app/static/media/rendered
-
 __pycache__/
-__pycache__/*.pyc
-
 app/__pycache__/
-app/__pycache__/*.pyc
-
 app/routes/__pycache__/
-app/routes/__pycache__/*.pyc
-
 .mypy_cache/
-
 .ruff_cache/
-
 .pytest_cache/
-
 .coverage
-
 app/static/media/rendered
 
 .vscode
