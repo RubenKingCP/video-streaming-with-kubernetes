@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 import uvicorn
 
 # Common
-from routers import videos, health
+from video_server.routers import videos, health
 from config import STATIC_DIR, VIDEOS_DIR
 
 

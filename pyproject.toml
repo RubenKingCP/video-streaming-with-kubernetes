@@ -6,3 +6,8 @@ dependencies = [
     "fastapi[standard]>=0.162.2",
     "uvicorn[standard]>=0.54.0",
 ]
+
+[dependency-groups]
+loadtest = [
+    "locust>=2.47.0",
+]
