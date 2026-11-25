@@ -1,7 +1,7 @@
 # Imports
 from fastapi import APIRouter, HTTPException
 
-from config import VIDEOS_DIR
+from video_server.config import VIDEOS_DIR
 
 import json
 

@@ -9,7 +9,7 @@ import uvicorn
 
 # Common
 from video_server.routers import videos, health
-from config import STATIC_DIR, VIDEOS_DIR
+from video_server.config import STATIC_DIR, VIDEOS_DIR
 
 
 # HLS CONTENT TYPES

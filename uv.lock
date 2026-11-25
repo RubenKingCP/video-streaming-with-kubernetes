@@ -1363,7 +1363,7 @@ wheels = [
 [[package]]
 name = "video-streaming-with-kubernetes"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "uvicorn", extra = ["standard"] },
