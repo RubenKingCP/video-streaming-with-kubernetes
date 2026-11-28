@@ -28,4 +28,4 @@ RUN uv sync --locked --no-dev
 ENV PATH="/app/.venv/bin:$PATH"
 
 # HOW IT STARTS CMD ON RUN TIME
-CMD ["uvicorn", "main:app", "--app-dir", "app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "video_server.main:app", "--host", "0.0.0.0", "--port", "8000"]

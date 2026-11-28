@@ -1366,10 +1366,15 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
+    { name = "python-dotenv" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.dev-dependencies]
+dev = [
+    { name = "httpx" },
+    { name = "pytest" },
+]
 loadtest = [
     { name = "locust" },
 ]
@@ -1377,10 +1382,15 @@ loadtest = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.162.2" },
+    { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
 ]
 
 [package.metadata.requires-dev]
+dev = [
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "pytest", specifier = ">=9.2.0" },
+]
 loadtest = [{ name = "locust", specifier = ">=2.47.0" }]
 
 [[package]]

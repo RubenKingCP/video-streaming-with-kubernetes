@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 import uvicorn
 
 # Common
-from video_server.routers import videos, health
+from video_server.routers import healthz, readyz, videos
 from video_server.config import STATIC_DIR, VIDEOS_DIR
 
 
@@ -21,11 +21,11 @@ mimetypes.add_type("video/mp2t", ".ts")
 app = FastAPI()
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-app.mount("/rendered", StaticFiles(directory=VIDEOS_DIR), name="videos")
-
+app.mount("/rendered", StaticFiles(directory=VIDEOS_DIR, check_dir=False), name="videos")
 
 app.include_router(videos.router)
-app.include_router(health.router)
+app.include_router(healthz.router)
+app.include_router(readyz.router)
 
 @app.get("/")
 async def root():

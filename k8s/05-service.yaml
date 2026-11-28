@@ -13,5 +13,5 @@ spec:
   ports:
     - name: http
       port: 80               # the Service's own port, inside the cluster
-      targetPort: http       # the container's port named "http" (8000)
+      targetPort: http       # the container's port named "http" (8080)
       nodePort: 30080        # opened on every node
