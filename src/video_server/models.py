@@ -14,8 +14,7 @@ class Video(BaseModel):
     playlist: str
     renditions: list[Rendition]
 
-    @computed_field # type: ignore[prop-decorator]
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def url(self) -> str:
-        return f"/hls/{self.id}/index.m3u8"
-
+        return f"/hls/{self.id}/{self.playlist}"
