@@ -8,7 +8,7 @@ import argparse
 
 # STATIC
 
-OUT_ROOT = "app/static/media/rendered" 
+OUT_ROOT = "media/hls" 
 # Safety check for ffmpeg exist
 def find_tool(name):
     path = shutil.which(name)

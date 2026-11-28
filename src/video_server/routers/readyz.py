@@ -9,6 +9,6 @@ router = APIRouter(tags=["readyz"])
 async def check_ready():
     if not config.VIDEOS_DIR.is_dir():
         return Response(status_code=503, content="Videos directory not found")
-    if not any(config.VIDEOS_DIR.glob("*/master.m3u8")):
+    if not any(config.VIDEOS_DIR.glob("*/manifest.json")):
         return Response(status_code=503, content="No videos found")
     return Response(status_code=200, content="Ready")
