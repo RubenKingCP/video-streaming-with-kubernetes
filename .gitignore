@@ -1,12 +1,22 @@
+# Python
 __pycache__/
-app/__pycache__/
-app/routes/__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Tools
+.venv/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
 .coverage
-media/
+htmlcov/
 
-.vscode
+# Local config / editor
 .env
-.venv
+!.env.example
+.vscode/
+
+# Videos (source + generated HLS)
+media/

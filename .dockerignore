@@ -1,8 +1,26 @@
+# Git / editor
+.git/
+.gitignore
+.vscode/
+
+# Local env (the container gets its own)
 .venv/
 .env
-.git/
-.vscode/
-__pycache__/
+.env.*
+
+# Python caches
 **/__pycache__/
-*.pyc
+**/*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Not needed at runtime
+media/
+tests/
 scripts/
+k8s/
+Dockerfile
+.dockerignore
