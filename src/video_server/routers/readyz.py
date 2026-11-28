@@ -1,8 +1,10 @@
 from fastapi import APIRouter
 from fastapi.responses import Response
+
 from video_server import config
 
 router = APIRouter(tags=["readyz"])
+
 
 # Return that the server is ready
 @router.get("/readyz")

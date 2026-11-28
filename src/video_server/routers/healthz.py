@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
-router = APIRouter( tags=["healthz"])
+router = APIRouter(tags=["healthz"])
+
 
 # Return thta the server is healthy
 @router.get("/healthz")

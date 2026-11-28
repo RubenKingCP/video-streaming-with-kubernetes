@@ -7,7 +7,7 @@ def test_healthz(client):
 def test_readyz_with_video(client, videos_dir):
     video = videos_dir / "video1"
     video.mkdir()
-    (video / "master.m3u8").touch()
+    (video / "manifest.json").touch()
 
     response = client.get("/readyz")
 

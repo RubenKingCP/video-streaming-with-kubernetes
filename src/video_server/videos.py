@@ -2,8 +2,8 @@ import logging
 
 from pydantic import ValidationError
 
-from video_server.models import Video
 from video_server import config
+from video_server.models import Video
 
 # Create logger
 logger = logging.getLogger(__name__)
@@ -19,7 +19,7 @@ def list_videos() -> list[Video]:
     # Iterate through the video directories
     for video_dir in config.VIDEOS_DIR.iterdir():
         # Check if the directory is a valid video directory
-        if video_dir.is_dir(): 
+        if video_dir.is_dir():
             # Get the manifest file path
             manifest = video_dir / "manifest.json"
             # Check if the manifest file exists
@@ -30,7 +30,9 @@ def list_videos() -> list[Video]:
                 # Validate the manifest file and add it to the video list
                 videos.append(Video.model_validate_json(manifest.read_text()))
             except ValidationError as e:
-                logger.error("Error validating manifest for video %s: %s", video_dir.name, e)
+                logger.error(
+                    "Error validating manifest for video %s: %s", video_dir.name, e
+                )
     return sorted(videos, key=lambda x: x.id)
 
 

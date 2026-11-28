@@ -43,10 +43,19 @@ FFPROBE = find_tool("ffprobe")
 
 def probe(path: Path) -> dict[str, Any]:
     result = subprocess.run(
-        [FFPROBE, "-v", "error", "-print_format", "json",
-         "-show_format", "-show_streams", str(path)],
+        [
+            FFPROBE,
+            "-v",
+            "error",
+            "-print_format",
+            "json",
+            "-show_format",
+            "-show_streams",
+            str(path),
+        ],
         capture_output=True,
         text=True,
+        check=True,
     )
     if result.returncode != 0:
         raise RuntimeError(f"ffprobe failed:\n{result.stderr}")
@@ -79,19 +88,30 @@ def build_command(
     filter_complex = f"[0:v]split={n}{splits};{scales}"
 
     cmd = [
-        FFMPEG, "-hide_banner", "-loglevel", "error", "-y",
-        "-i", str(src),
-        "-filter_complex", filter_complex,
+        FFMPEG,
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        str(src),
+        "-filter_complex",
+        filter_complex,
     ]
 
     # One video output stream per rendition, with its own bitrate
     for i, r in enumerate(renditions):
         cmd += [
-            "-map", f"[v{i}out]",
-            f"-c:v:{i}", "libx264",
-            f"-b:v:{i}", r.video_bitrate,
-            f"-maxrate:v:{i}", r.maxrate,
-            f"-bufsize:v:{i}", r.bufsize,
+            "-map",
+            f"[v{i}out]",
+            f"-c:v:{i}",
+            "libx264",
+            f"-b:v:{i}",
+            r.video_bitrate,
+            f"-maxrate:v:{i}",
+            r.maxrate,
+            f"-bufsize:v:{i}",
+            r.bufsize,
         ]
 
     # Same audio track attached to every rendition
@@ -102,26 +122,39 @@ def build_command(
 
     # Settings shared by all video streams
     cmd += [
-        "-preset", preset,
-        "-pix_fmt", "yuv420p",
-        "-force_key_frames", f"expr:gte(t,n_forced*{seg_seconds})",
-        "-sc_threshold", "0",
+        "-preset",
+        preset,
+        "-pix_fmt",
+        "yuv420p",
+        "-force_key_frames",
+        f"expr:gte(t,n_forced*{seg_seconds})",
+        "-sc_threshold",
+        "0",
     ]
 
     # Tell the HLS muxer which streams belong together
     if has_audio:
-        stream_map = " ".join(f"v:{i},a:{i},name:{r.name}" for i, r in enumerate(renditions))
+        stream_map = " ".join(
+            f"v:{i},a:{i},name:{r.name}" for i, r in enumerate(renditions)
+        )
     else:
         stream_map = " ".join(f"v:{i},name:{r.name}" for i, r in enumerate(renditions))
 
     cmd += [
-        "-f", "hls",
-        "-hls_time", str(seg_seconds),
-        "-hls_playlist_type", "vod",
-        "-hls_flags", "independent_segments",
-        "-master_pl_name", "master.m3u8",
-        "-hls_segment_filename", str(out_dir / "%v" / "seg_%03d.ts"),
-        "-var_stream_map", stream_map,
+        "-f",
+        "hls",
+        "-hls_time",
+        str(seg_seconds),
+        "-hls_playlist_type",
+        "vod",
+        "-hls_flags",
+        "independent_segments",
+        "-master_pl_name",
+        "master.m3u8",
+        "-hls_segment_filename",
+        str(out_dir / "%v" / "seg_%03d.ts"),
+        "-var_stream_map",
+        stream_map,
         (out_dir / "%v" / "index.m3u8").as_posix(),
     ]
     return cmd
@@ -156,11 +189,13 @@ def make_hls(
     for r in renditions:
         (tmp_dir / r.name).mkdir(parents=True)
 
-    cmd = build_command(src, tmp_dir, renditions, has_audio, seg_seconds, preset, audio_bitrate)
+    cmd = build_command(
+        src, tmp_dir, renditions, has_audio, seg_seconds, preset, audio_bitrate
+    )
 
     names = ", ".join(r.name for r in renditions)
     print(f"Encoding {src.name} ({duration:.1f}s) as [{names}] -> {tmp_dir} ...")
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, check=True)
     if result.returncode != 0:
         shutil.rmtree(tmp_dir, ignore_errors=True)
         raise RuntimeError(f"FFmpeg failed:\n{result.stderr}")
@@ -178,8 +213,11 @@ def make_hls(
         "segment_seconds": seg_seconds,
         "playlist": "master.m3u8",
         "renditions": [
-            {**asdict(r), "playlist": f"{r.name}/index.m3u8",
-             "segments": len(list((tmp_dir / r.name).glob("seg_*.ts")))}
+            {
+                **asdict(r),
+                "playlist": f"{r.name}/index.m3u8",
+                "segments": len(list((tmp_dir / r.name).glob("seg_*.ts"))),
+            }
             for r in renditions
         ],
     }
@@ -192,14 +230,21 @@ def make_hls(
 def main() -> None:
     ap = argparse.ArgumentParser(description="Encode a video into multi-bitrate HLS.")
     ap.add_argument("input", type=Path, help="source video file")
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT_ROOT, help="output root folder")
+    ap.add_argument(
+        "--out", type=Path, default=DEFAULT_OUT_ROOT, help="output root folder"
+    )
     ap.add_argument("--id", dest="video_id", help="video id (default: random)")
     ap.add_argument("--seg-seconds", type=int, default=6, help="HLS segment length")
     args = ap.parse_args()
 
     try:
-        make_hls(args.input, out_root=args.out, seg_seconds=args.seg_seconds, video_id=args.video_id)
-    except Exception as e:
+        make_hls(
+            args.input,
+            out_root=args.out,
+            seg_seconds=args.seg_seconds,
+            video_id=args.video_id,
+        )
+    except (FileNotFoundError, FileExistsError, ValueError, RuntimeError) as e:
         sys.exit(f"Error: {e}")
 
 
