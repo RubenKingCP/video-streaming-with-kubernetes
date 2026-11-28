@@ -5,7 +5,7 @@ app/routes/__pycache__/
 .ruff_cache/
 .pytest_cache/
 .coverage
-media/hls
+media/
 
 .vscode
 .env
