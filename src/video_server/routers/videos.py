@@ -1,30 +1,30 @@
 # Imports
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
 
-from video_server.config import VIDEOS_DIR
+from fastapi import APIRouter, HTTPException, Path, status
 
-import json
+from video_server.videos import list_videos, get_video
+from video_server.models import Video
 
-router = APIRouter(prefix="/api/videos", tags=["videos"])
 
 
-# Get all videos data
-@router.get("")
-def list_videos():
-    videos = []
-    for manifest_path in sorted(VIDEOS_DIR.glob("*/manifest.json")):
-        data = json.loads(manifest_path.read_text())
-        # Create url for each video adn append to json
-        data["url"] = f"/rendered/{data["id"]}/index.m3u8"
-        videos.append(data)
-    return videos
+router = APIRouter(prefix="/videos", tags=["videos"])
 
-# Get video
-@router.get("/{video_id}")
-def get_video(video_id: str):
-    manifest_path = VIDEOS_DIR / video_id / "manifest.json"
-    if not manifest_path.is_file():
-        raise HTTPException(status_code=404, detail="Video not found")
-    data = json.loads(manifest_path.read_text())
-    data["url"] = f"/rendered/{video_id}/index.m3u8"
-    return data
+
+@router.get("", response_model=list[Video])
+def get_videos():
+    """
+    Get a list of all videos.
+    """
+    return list_videos()
+
+
+@router.get("/{video_id}", response_model=Video)
+def get_video_by_id(video_id: Annotated[str, Path(pattern=r"^[a-zA-Z0-9_-]+$")]):
+    """
+    Get a video by its ID.
+    """
+    video = get_video(video_id)
+    if video is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video not found")
+    return video

@@ -122,7 +122,7 @@ def build_command(
         "-master_pl_name", "master.m3u8",
         "-hls_segment_filename", str(out_dir / "%v" / "seg_%03d.ts"),
         "-var_stream_map", stream_map,
-        str(out_dir / "%v" / "index.m3u8"),
+        (out_dir / "%v" / "index.m3u8").as_posix(),
     ]
     return cmd
 
