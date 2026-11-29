@@ -24,6 +24,7 @@ class Rendition:
 
 # Bitrate ladder, lowest to highest quality
 LADDER: list[Rendition] = [
+    Rendition("240p", 240, "400k", "428k", "600k"),
     Rendition("360p", 360, "800k", "856k", "1200k"),
     Rendition("720p", 720, "2800k", "2996k", "4200k"),
     Rendition("1080p", 1080, "5000k", "5350k", "7500k"),
