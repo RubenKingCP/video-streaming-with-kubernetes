@@ -20,3 +20,6 @@ htmlcov/
 
 # Videos (source + generated HLS)
 media/
+
+# Defaut
+defaults.yaml

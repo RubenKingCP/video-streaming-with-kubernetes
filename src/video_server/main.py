@@ -29,12 +29,12 @@ SKIP_PATHS = {"/healthz", "/readyz"}
 REQUEST_COUNT = Counter(
     "video_server_requests_total",
     "Total HTTP requests, by method, route group and status.",
-    ["method", "endpoint", "http_status"],
+    ["method", "route", "http_status"],
 )
 REQUEST_LATENCY = Histogram(
     "video_server_request_duration_seconds",
     "HTTP request latency in seconds, by method and route group.",
-    ["method", "endpoint"],
+    ["method", "route"],
 )
 
 

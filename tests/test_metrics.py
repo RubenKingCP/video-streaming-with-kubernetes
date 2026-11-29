@@ -37,7 +37,7 @@ def test_metrics_endpoint_exposes_request_counter(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert "video_server_requests_total" in response.text
-    assert 'endpoint="/"' in response.text
+    assert 'route="/"' in response.text
 
 
 def test_health_probes_are_not_counted(client: TestClient) -> None:
@@ -45,5 +45,5 @@ def test_health_probes_are_not_counted(client: TestClient) -> None:
 
     body = client.get("/metrics/").text
 
-    assert 'endpoint="/healthz"' not in body
-    assert 'endpoint="other"' not in body
+    assert 'route="/healthz"' not in body
+    assert 'route="other"' not in body

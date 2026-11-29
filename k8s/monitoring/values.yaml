@@ -1,0 +1,49 @@
+# kube-prometheus-stack values for a local k3d cluster.
+# Only overrides of the chart defaults are listed here.
+
+alertmanager:
+  enabled: false
+
+grafana:
+  adminUser: admin
+  adminPassword: change-me-local-only
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    retention: 2d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        memory: 1Gi
+
+# k3s runs these inside the single k3s process, not as separate pods,
+# so there is nothing to scrape.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeEtcd:
+  enabled: false
+
+# Matching alert rules would fire on missing data, so turn them off too.
+defaultRules:
+  rules:
+    alertmanager: false
+    etcd: false
+    kubeControllerManager: false
+    kubeProxy: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
