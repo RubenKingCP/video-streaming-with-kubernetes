@@ -22,7 +22,7 @@ RUN uv sync --locked --no-dev --no-install-project
 
 # COPY CODE FROM MY SYSTEM
 COPY . .
-RUN uv sync --locked --no-dev 
+RUN uv sync --locked --no-dev
 
 # VENV ENV PATH
 ENV PATH="/app/.venv/bin:$PATH"
