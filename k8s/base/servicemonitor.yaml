@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: video-server
+  namespace: video
+  labels:
+    app.kubernetes.io/name: video-server
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: video-server
+  namespaceSelector:
+    matchNames:
+      - video
+  endpoints:
+    - port: http
+      path: /metrics/
+      interval: 15s
