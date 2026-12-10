@@ -8,7 +8,6 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
-  - hpa.yaml
 labels:
   - pairs:
       app.kubernetes.io/part-of: video-streaming

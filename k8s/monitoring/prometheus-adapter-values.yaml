@@ -1,0 +1,18 @@
+# Prometheus Adapter: εκθέτει PromQL queries ως custom.metrics.k8s.io για το HPA
+prometheus:
+  url: http://monitoring-kube-prometheus-prometheus.monitoring.svc
+  port: 9090
+
+rules:
+  default: false   # μόνο τα δικά μας rules, χωρίς δεκάδες άχρηστα metrics
+  custom:
+    - seriesQuery: 'video_server_requests_total{namespace!="",pod!="",route="/hls/segment"}'
+      resources:
+        overrides:
+          namespace: { resource: "namespace" }
+          pod: { resource: "pod" }
+      name:
+        as: "video_segment_requests_per_second"
+      metricsQuery: >-
+        sum(rate(<<.Series>>{<<.LabelMatchers>>,route="/hls/segment"}[1m]))
+        by (<<.GroupBy>>)
