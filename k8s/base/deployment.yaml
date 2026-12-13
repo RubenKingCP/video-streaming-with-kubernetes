@@ -14,10 +14,21 @@ spec:
       labels:
         app.kubernetes.io/name: video-server
     spec:
+      # Το image τρέχει ως UID 10001 (USER στο Dockerfile)· εδώ το Kubernetes
+      # αρνείται να ξεκινήσει το pod αν κάποτε το image ξαναγίνει root.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
       containers:
         - name: video-server
           image: video-server:dev
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 8000
               name: http
@@ -46,7 +57,12 @@ spec:
             - name: video-storage
               mountPath: /videos
               readOnly: true
+            # Read-only root filesystem: το /tmp είναι το μόνο σημείο εγγραφής
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: video-storage
           persistentVolumeClaim:
             claimName: video-pvc
