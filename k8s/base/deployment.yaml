@@ -50,3 +50,14 @@ spec:
         - name: video-storage
           persistentVolumeClaim:
             claimName: video-pvc
+      # Workload placement: μοίρασε τα replicas όσο πιο ισόποσα γίνεται στους
+      # κόμβους (διαφορά το πολύ 1). Αν πέσει ένας κόμβος, χάνεται μόνο μέρος
+      # των pods. ScheduleAnyway: είναι προτίμηση, όχι κανόνας, ώστε το HPA να
+      # μπορεί να φτάσει τα 10 replicas σε 3 κόμβους χωρίς Pending pods.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: video-server
