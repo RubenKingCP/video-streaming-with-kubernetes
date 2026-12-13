@@ -24,3 +24,8 @@ scripts/
 k8s/
 Dockerfile
 .dockerignore
+loadtest/
+docs/
+results/
+.github/
+.pre-commit-config.yaml

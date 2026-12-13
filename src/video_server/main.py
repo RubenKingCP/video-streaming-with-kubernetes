@@ -91,7 +91,7 @@ def path_group(path: str) -> str:
 
 
 def start():
-    uvicorn.run("main:app", reload=True)
+    uvicorn.run("video_server.main:app", reload=True)
 
 
 if __name__ == "__main__":

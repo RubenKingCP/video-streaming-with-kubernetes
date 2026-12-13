@@ -1,31 +1,31 @@
-# Get image for the contianer
+# Base image: μικρό Python image (Debian slim)
 FROM python:3.15-slim
 
-# Image for uv commands
+# uv binaries από το επίσημο image (pinned version για αναπαραγώγιμο build)
 COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /uvx /bin/
 
-# WORKING FOLDER INSIDE THE IMAGE
 WORKDIR /app
 
-
-# Environemtnet for uv
-# First part compiles the python files during build
-# Second part copys the packages to venv instead of linking thme to uv
+# UV_COMPILE_BYTECODE: μεταγλώττιση .pyc στο build (γρηγορότερο startup)
+# UV_LINK_MODE=copy: αντιγραφή πακέτων στο venv αντί για links στο cache του uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 
-
-# COPY THE PYPORJECT.TOML AD UV.LOCK
+# Πρώτα μόνο τα αρχεία dependencies: το layer μένει στο cache όσο δεν αλλάζουν
 COPY pyproject.toml uv.lock ./
-
-# DEPENDENCIES INSTALLATION COMMAND FOR UV ON RUN TIME
 RUN uv sync --locked --no-dev --no-install-project
 
-# COPY CODE FROM MY SYSTEM
+# Μετά ο κώδικας (αλλάζει συχνά) και εγκατάσταση του ίδιου του project
 COPY . .
 RUN uv sync --locked --no-dev
 
-# VENV ENV PATH
 ENV PATH="/app/.venv/bin:$PATH"
 
-# HOW IT STARTS CMD ON RUN TIME
+# Non-root χρήστης: αν κάποιος «σπάσει» την εφαρμογή, δεν είναι root στο container.
+# Αριθμητικό UID ώστε το Kubernetes να μπορεί να ελέγξει το runAsNonRoot.
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
+USER 10001
+
+EXPOSE 8000
+
+# 0.0.0.0: ακούει σε όλα τα interfaces του pod, όχι μόνο στο loopback
 CMD ["uvicorn", "video_server.main:app", "--host", "0.0.0.0", "--port", "8000"]
