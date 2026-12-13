@@ -117,6 +117,22 @@ HLS_VIDEO_IDS=<id1>,<id2> uv run locust -f loadtest/locustfile.py \
 
 Τα `results/` είναι στο `.gitignore`.
 
+### Γραφήματα από τα αποτελέσματα
+
+```bash
+# στη διάρκεια του πειράματος, σε άλλο terminal: καταγραφή αποφάσεων HPA
+scripts/record_hpa.sh results/run1
+
+# μετά το πείραμα: replicas/CPU/latency από το Prometheus για το ίδιο παράθυρο
+kubectl -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 9090 &
+uv run python scripts/export_prometheus.py \
+  --locust-csv results/run1_stats_history.csv --out results/run1_prometheus.csv
+
+# γραφήματα + πίνακας σύνοψης στο docs/report/figures/
+uv sync --group analysis
+uv run --group analysis python scripts/plot_results.py
+```
+
 ## 5. Αποτελέσματα (σύνοψη)
 
 | | Run 1: CPU 70% | Run 2: RPS 10/pod |
@@ -131,7 +147,7 @@ HLS_VIDEO_IDS=<id1>,<id2> uv run locust -f loadtest/locustfile.py \
 
 ```
 src/video_server/   FastAPI app (API, HLS, player, /healthz, /readyz, /metrics/)
-scripts/            encode_hls.py
+scripts/            encode_hls.py, export_prometheus.py, plot_results.py, record_hpa.sh
 k8s/base/           Deployment, Service, Ingress, PV/PVC, ConfigMap, ServiceMonitor
 k8s/overlays/       hpa-cpu, hpa-rps
 k8s/monitoring/     Helm values, Grafana dashboard

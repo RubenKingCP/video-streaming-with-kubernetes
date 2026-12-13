@@ -24,7 +24,7 @@ grafana:
 prometheus:
   prometheusSpec:
     scrapeInterval: 15s
-    retention: 2d
+    retention: 7d  # αρκετό για να εξαχθούν τα δεδομένα των πειραμάτων (scripts/export_prometheus.py)
     serviceMonitorSelectorNilUsesHelmValues: false
     podMonitorSelectorNilUsesHelmValues: false
     resources:
