@@ -1,6 +1,6 @@
 # 05 – Status
 
-*Τελευταία ενημέρωση: 2026-12-11*
+*Τελευταία ενημέρωση: 2026-12-13*
 
 ## Milestones
 
@@ -11,12 +11,13 @@
 - [x] Μέρος 5 – Locust με StepLoadShape, Run 1 (CPU)
 - [x] Μέρος 6 – Prometheus Adapter + HPA σε RPS, Run 2
 - [x] Kickoff: `docs/`, ADRs, `CLAUDE.md` (11/12)
-- [ ] Μέρος 8a – ServiceMonitor στο `kustomization.yaml`
-- [ ] Μέρος 8b – README: setup, deploy, monitoring, load test, αποτελέσματα
-- [ ] Μέρος 8c – CI (GitHub Actions: pytest, ruff, mypy)
-- [ ] Μέρος 7 – Script γραφημάτων από `results/*.csv` (pandas/matplotlib)
-- [ ] Μέρος 9 – Draft αναφοράς (10–20 σελ.)
-- [ ] Μέρος 10 – Draft παρουσίασης (20')
+- [x] Μέρος 8a – ServiceMonitor στο `kustomization.yaml` (#4)
+- [x] Μέρος 8b – README: setup, deploy, monitoring, load test, αποτελέσματα (#5)
+- [x] Μέρος 8c – CI (GitHub Actions: pytest, ruff, mypy) (#6)
+- [x] Μέρος 8d – Non-root container (#7), topology spread (#8)
+- [x] Μέρος 7 – Scripts γραφημάτων (#9)· μένει να τρέξουν με τα πραγματικά CSV
+- [x] Μέρος 9 – Draft αναφοράς: `docs/report/report.md`
+- [x] Μέρος 10 – Draft παρουσίασης (εκτός repo), με διαφάνειες 5G
 - [ ] Review όλων των PRs, quiz, πρόβα παρουσίασης
 - [ ] Zip στο e-class
 
@@ -46,7 +47,6 @@ Screenshots Grafana: `results/run1-grafana-30min.png`, `results/run2-rps-grafana
 - Grafana password από Secret, όχι από values.
 - `maxReplicas` και HPA `behavior` ρυθμισμένα στο πραγματικό φορτίο (το Run 2 χτύπησε το max).
 - Storage: hostPath → ReadWriteMany/object storage.
-- Non-root user στο Dockerfile.
 
 ## Test results
 - 2026-12-11: `uv run pytest` → 29 passed. `ruff check .` → καθαρό. mypy: δεν έτρεξε ακόμα σε CI.
